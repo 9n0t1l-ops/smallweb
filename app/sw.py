@@ -55,7 +55,7 @@ def generate_opml_feed() -> str:
     """Return OPML text that lists all cached Small-Web posts as RSS items."""
     outlines, seen = [], set()
     for feed in (urls_cache, urls_yt_cache, urls_app_cache,
-                 urls_gh_cache, urls_comic_cache):
+                 urls_gh_cache, urls_comic_cache, urls_hn_cache):
         for link, title, *_ in feed or []:
             if link in seen:
                 continue
@@ -111,7 +111,7 @@ master_feed = False
 
 
 def update_all():
-    global urls_cache, urls_app_cache, urls_yt_cache, urls_gh_cache, urls_comic_cache, urls_flagged_cache, master_feed, favorites_dict, appreciated_feed
+    global urls_cache, urls_app_cache, urls_yt_cache, urls_gh_cache, urls_comic_cache, urls_hn_cache, urls_flagged_cache, master_feed, favorites_dict, appreciated_feed
 
     #url = "http://127.0.0.1:4000"  # testing with local feed
     url = "https://kagi.com/api/v1/smallweb/feed/"
@@ -149,16 +149,21 @@ def update_all():
                 if entry[3] and ('<img' in entry[3] or '.png' in entry[3] or '.jpg' in entry[3] or '.jpeg' in entry[3])
             ]
 
-        # Prune favorites_dict to only include URLs present in urls_cache or urls_yt_cache
-        current_urls = set(entry[0] for entry in urls_cache + urls_yt_cache)
+        new_entries = update_entries("https://hnrss.org/newest")  # Hacker News newest
+
+        if new_entries:
+            urls_hn_cache = new_entries
+
+        # Prune favorites_dict to only include URLs present in caches that support favorites
+        current_urls = set(entry[0] for entry in urls_cache + urls_yt_cache + urls_hn_cache)
         favorites_dict = {url: count for url, count in favorites_dict.items() if url in current_urls}
 
-        # Build urls_app_cache from appreciated entries in urls_cache and urls_yt_cache
-        urls_app_cache = [e for e in (urls_cache + urls_yt_cache)
+        # Build urls_app_cache from appreciated entries across supported caches
+        urls_app_cache = [e for e in (urls_cache + urls_yt_cache + urls_hn_cache)
                           if e[0] in favorites_dict]
 
         # Build urls_flagged_cache from flagged entries in all caches
-        urls_flagged_cache = [e for e in (urls_cache + urls_yt_cache + urls_gh_cache + urls_comic_cache)
+        urls_flagged_cache = [e for e in (urls_cache + urls_yt_cache + urls_gh_cache + urls_comic_cache + urls_hn_cache)
                               if e[0] in flagged_content_dict]
 
         # Generate the appreciated feed
@@ -239,7 +244,7 @@ def get_registered_domain(url):
 
 @app.route("/")
 def index():
-    global urls_cache, urls_yt_cache, urls_app_cache, urls_gh_cache, urls_flagged_cache
+    global urls_cache, urls_yt_cache, urls_app_cache, urls_gh_cache, urls_comic_cache, urls_hn_cache, urls_flagged_cache
 
     url = request.args.get("url")
     search_query = request.args.get("search", "").lower()
@@ -260,6 +265,9 @@ def index():
     elif "viewflagged" in request.args:
         cache = urls_flagged_cache
         current_mode = 5
+    elif "hn" in request.args:
+        cache = urls_hn_cache
+        current_mode = 6
     else:
         cache = urls_cache
 
@@ -296,6 +304,7 @@ def index():
                 next_link="",
                 next_doc_url="",
                 next_host="",
+                hn_count=0,
             )
 
     if url is not None:
@@ -381,6 +390,7 @@ def index():
     videos_count = len(urls_yt_cache) if urls_yt_cache else 0
     code_count = len(urls_gh_cache) if urls_gh_cache else 0
     comics_count = len(urls_comic_cache) if urls_comic_cache else 0
+    hn_count = len(urls_hn_cache) if urls_hn_cache else 0
 
     # NOTE(z64): Some invalid reactions may be left over in the pkl file; filter them out.
     reactions_list = []
@@ -408,6 +418,7 @@ def index():
         videos_count=videos_count,
         code_count=code_count,
         comics_count=comics_count,
+        hn_count=hn_count,
         next_link=next_link,
         next_doc_url=next_doc_url,      #  ← add
         next_host=next_host,            #  ← add
@@ -420,7 +431,7 @@ def index():
 
 @app.post("/favorite")
 def favorite():
-    global favorites_dict, time_saved_favorites, urls_app_cache, appreciated_feed
+    global favorites_dict, time_saved_favorites, urls_app_cache, urls_hn_cache, appreciated_feed
     url = request.form.get("url")
 
     emoji = "👍"
@@ -438,8 +449,8 @@ def favorite():
         entry[emoji] = entry.get(emoji, 0) + 1
         favorites_dict[url] = entry
 
-        # Update urls_app_cache with the new favorite from both regular and YouTube feeds
-        urls_app_cache = [e for e in (urls_cache + urls_yt_cache)
+        # Update urls_app_cache with the new favorite from supported feeds
+        urls_app_cache = [e for e in (urls_cache + urls_yt_cache + urls_hn_cache)
                           if e[0] in favorites_dict]
         
         # Regenerate the appreciated feed
@@ -569,6 +580,7 @@ urls_yt_cache = []
 urls_app_cache = []
 urls_gh_cache = []
 urls_comic_cache = []
+urls_hn_cache = []
 urls_flagged_cache = []
 
 favorites_dict = {}  # Dictionary to store favorites count
