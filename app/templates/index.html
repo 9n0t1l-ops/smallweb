@@ -164,22 +164,20 @@
       </div>
       -->
 
-      {% if current_mode==1 %}
-        <a id="switch"  href="{{ prefix }}">Web</a>
-        <a id="switch"  href="{{ prefix }}?app">Appreciated</a>
-        <a id="switch"  href="{{ prefix }}?comic">Comics</a>
-      {% elif current_mode==2 %}
-        <a id="switch"  href="{{ prefix }}">Web</a>
-        <a id="switch"  href="{{ prefix }}?yt">Videos</a>
-        <a id="switch"  href="{{ prefix }}?comic">Comics</a>
-      {% elif current_mode==4 %}
-        <a id="switch"  href="{{ prefix }}">Web</a>
-        <a id="switch"  href="{{ prefix }}?app">Appreciated</a>
-        <a id="switch"  href="{{ prefix }}?yt">Videos</a>
-      {% else %}
-        <a id="switch"  href="{{ prefix }}?app">Appreciated</a>
-        <a id="switch"  href="{{ prefix }}?yt">Videos</a>
-        <a id="switch"  href="{{ prefix }}?comic">Comics</a>
+      {% if current_mode != 0 %}
+        <a id="switch" href="{{ prefix }}">Web</a>
+      {% endif %}
+      {% if current_mode != 2 %}
+        <a id="switch" href="{{ prefix }}?app">Appreciated</a>
+      {% endif %}
+      {% if current_mode != 1 %}
+        <a id="switch" href="{{ prefix }}?yt">Videos</a>
+      {% endif %}
+      {% if current_mode != 4 %}
+        <a id="switch" href="{{ prefix }}?comic">Comics</a>
+      {% endif %}
+      {% if current_mode != 6 %}
+        <a id="switch" href="{{ prefix }}?hn">HN Newest</a>
       {% endif %}
     </div>
     <div class="right">
@@ -202,6 +200,7 @@
          <a class="share-option" target="_blank" href="https://kagi.com/api/v1/smallweb/feed/?yt">Videos ({% if videos_count is defined %}{{ videos_count }}{% else %}0{% endif %})</a>
          <a class="share-option" target="_blank" href="https://kagi.com/api/v1/smallweb/feed/?gh">Code ({% if code_count is defined %}{{ code_count }}{% else %}0{% endif %})</a>
          <a class="share-option" target="_blank" href="https://kagi.com/api/v1/smallweb/feed/?comic">Comics ({% if comics_count is defined %}{{ comics_count }}{% else %}0{% endif %})</a>
+         <a class="share-option" target="_blank" href="https://hnrss.org/newest">HN Newest ({% if hn_count is defined %}{{ hn_count }}{% else %}0{% endif %})</a>
          <a
          class="share-option" target="_blank" href="https://kagi.com/smallweb/opml">OPML</a>
           <label for="close-popup" class="sbutton cancel-button">Cancel</label>
